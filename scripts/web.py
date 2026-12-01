@@ -763,7 +763,7 @@ HTML_PAGINA = r"""<!DOCTYPE html>
   </div>
   <div class="control-acceso">
     <label for="codigo-taller">Token Acceso:</label>
-    <input id="codigo-taller" type="password" placeholder="Ej: uai-2026" autocomplete="off" spellcheck="false" />
+    <input id="codigo-taller" type="password" placeholder="Token de evaluación" autocomplete="new-password" spellcheck="false" />
     <button type="button" class="btn" id="btn-conectar">Verificar acceso</button>
     <button type="button" class="btn btn-secundario" id="btn-trazas">📜 Registro Flujos</button>
     <button type="button" class="btn btn-secundario" id="btn-scorecard">📊 Scorecard Auditor</button>
