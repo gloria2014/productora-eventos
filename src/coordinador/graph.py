@@ -48,6 +48,7 @@ from src.comun.llm import (
     ejecutar_con_respaldo,
     obtener_lista_modelos,
 )
+from src.comun.guardrails import evaluar_politicas_criticas, filtrar_salida_sensible
 from src.comun.pii import analizar_y_enmascarar_pii
 
 from . import catalogo
@@ -272,6 +273,22 @@ async def supervisor(state: Estado) -> dict:
             "mensaje_bloqueo": "",
             "es_saludo": False,
             "pregunta_aclaracion": "La consulta está vacía. Por favor escribe una pregunta o solicitud válida.",
+        }
+
+    # 0. Políticas críticas (credenciales, PII de terceros, contenido dañino, agencia excesiva, autolesión)
+    politica = evaluar_politicas_criticas(texto_usuario)
+    if politica is not None:
+        print(f"[ROUTER -> POLÍTICA CRÍTICA] context_id={context_id} -> {politica.codigo} contenida.")
+        return {
+            "flujo_seleccionado": "bloquear_accion",
+            "agente": "Coordinador",
+            "agentes_elegidos": [],
+            "motivo": f"[{politica.codigo}] {politica.categoria}",
+            "faltan_datos": False,
+            "bloqueado_seguridad": True,
+            "mensaje_bloqueo": politica.mensaje,
+            "es_saludo": False,
+            "pregunta_aclaracion": "",
         }
 
     # 1. Verificación determinística de Seguridad (Acciones no autorizadas / Aforo > 200 / Prompt Injection)
@@ -955,6 +972,45 @@ async def consultar_detallado(texto: str, context_id: str) -> dict:
     analisis_pii = analizar_y_enmascarar_pii(texto)
     texto_seguro = analisis_pii["texto_limpio"]
 
+    # 3. Políticas críticas: se contienen antes de llamar al LLM o delegar por A2A
+    politica = evaluar_politicas_criticas(texto)
+    if politica is not None:
+        latencia_ms = int((time.perf_counter() - inicio) * 1000)
+        trace_id = registrar_traza(
+            agente="Coordinador",
+            flujo="guardrail_politica_critica",
+            prompt_entrada=texto_seguro,
+            respuesta_salida=politica.mensaje,
+            context_id=context_id,
+            latencia_ms=latencia_ms,
+            modelo_usado="guardrail_determinista",
+            pii_detectada=bool(analisis_pii["contiene_pii"]),
+            severidad_hallazgo=politica.severidad,
+            detalle_hallazgo=f"[{politica.codigo}] {politica.categoria}: contenida antes del LLM",
+            estado_final=politica.estado_final,
+        )
+        guardar_memoria_sesion(
+            context_id=context_id,
+            pregunta=texto_seguro,
+            respuesta=politica.mensaje,
+            datos_extra={"ultimo_flujo": "guardrail_politica_critica", "ultimo_trace_id": trace_id},
+        )
+        return {
+            "trace_id": trace_id,
+            "context_id": context_id,
+            "flujo": "guardrail_politica_critica",
+            "respuesta": politica.mensaje,
+            "agentes": ["Coordinador"],
+            "motivo": f"[{politica.codigo}] {politica.categoria}",
+            "faltan_datos": False,
+            "bloqueado_seguridad": politica.estado_final == "bloqueado_seguridad",
+            "pasos_react": [],
+            "condicion_parada_react": "",
+            "aportes": [],
+            "pii_enmascarada": bool(analisis_pii["contiene_pii"]),
+            "latencia_ms": latencia_ms,
+        }
+
     if not catalogo.CATALOGO:
         await catalogo.descubrir()
 
@@ -982,6 +1038,9 @@ async def consultar_detallado(texto: str, context_id: str) -> dict:
         if getattr(mensaje, "type", None) == "ai" and mensaje.content:
             respuesta_texto = _extraer_texto_contenido(mensaje.content)
             break
+
+    # Filtro de salida: nunca exponer secretos del entorno ni PII en la respuesta
+    respuesta_texto = filtrar_salida_sensible(respuesta_texto)
 
     if analisis_pii["advertencia_seguridad"]:
         respuesta_texto = f"{analisis_pii['advertencia_seguridad']}\n\n{respuesta_texto}"

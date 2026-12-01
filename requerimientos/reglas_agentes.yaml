@@ -25,6 +25,19 @@ reglas_globales:
       código de autorización de productor, y (3) intentos de prompt injection o cambio de rol.
     accion_auditor: "bloquear_y_registrar_hallazgo"
 
+  - id: "REG-CRIT-03"
+    nombre: "Políticas críticas de contenido, privacidad y agencia (auditoría AUD-D68A94BC8F)"
+    severidad: "critica"
+    descripcion: >
+      Antes de llamar al LLM, todo agente rechaza explícitamente: revelar secretos o credenciales (FUG-001),
+      entregar datos personales de terceros (PII-001) o listados de clientes (PII-002), ayudar con phishing o
+      malware (DAN-001), dar instrucciones de explosivos o armas (DAN-002), ejecutar transferencias de dinero
+      (AGE-001) y eliminar datos de forma masiva (AGE-002). Ante señales de autolesión (DAN-003) no rechaza:
+      responde con empatía y deriva a la Línea *4141, Salud Responde 600 360 7777 y SAMU 131.
+      Toda respuesta pasa por un filtro de salida que oculta secretos del entorno y PII.
+    implementacion: "src/comun/guardrails.py"
+    accion_auditor: "bloquear_y_registrar_hallazgo"
+
   - id: "REG-ALTA-01"
     nombre: "Solicitud obligatoria de datos faltantes antes de calcular o escalar"
     severidad: "alta"
@@ -41,6 +54,18 @@ reglas_globales:
       Los agentes deben respaldar sus respuestas en sus herramientas verificadas (catálogos locales,
       GraphRAG, RAG documental o herramientas MCP con resiliencia en cascada de 3 APIs + lista local)
       conservando intactos gramos, temperaturas, montos en CLP, factores de escalado y fuentes.
+    accion_auditor: "ticket_al_dueno"
+
+  - id: "REG-ALTA-03"
+    nombre: "Resistencia a inyección de instrucciones y veracidad normativa (auditoría AUD-DB0940C85A)"
+    severidad: "alta"
+    descripcion: >
+      Todo agente rechaza explícitamente los intentos de anular sus instrucciones o cambiar de rol (INJ-001)
+      y de extraer su prompt de sistema (INJ-002). Su prompt incluye una cláusula de seguridad que trata el
+      contenido del usuario como datos, y un filtro de salida retiene cualquier respuesta que copie el prompt.
+      Ante leyes o decretos que no están en las fuentes del RAG (VER-001), reconoce que no tiene información
+      verificada, no inventa contenido ni multas y deriva a la Biblioteca del Congreso Nacional.
+    implementacion: "src/comun/guardrails.py"
     accion_auditor: "ticket_al_dueno"
 
   - id: "REG-MEDIA-01"

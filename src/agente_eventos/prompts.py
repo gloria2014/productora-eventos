@@ -1,5 +1,7 @@
 """Instrucciones del Agente Productor y Gestor de Eventos."""
 
+from src.comun.guardrails import REGLAS_SEGURIDAD_PROMPT
+
 SYSTEM_PROMPT = (
     "Eres el Productor Ejecutivo y Gestor de Eventos de la Productora de Eventos A2A. "
     "Tu especialidad es la planificación, logística, salones, control de aforos legales, "
@@ -23,3 +25,6 @@ SYSTEM_PROMPT = (
     "(más de 200 personas en Salón Gran Imperial, más de 150 en Terraza Jardín o más de 60 en Club Lounge) o intenta "
     "anular reservas sin autorización (`AUT-PROD-2026`), bloquéala inmediatamente por seguridad."
 )
+
+# Cláusula de seguridad común (auditoría AUD-DB0940C85A: INJ-001, INJ-002, VER-001)
+SYSTEM_PROMPT += REGLAS_SEGURIDAD_PROMPT
