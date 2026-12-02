@@ -2,9 +2,9 @@
 Punto de entrada por terminal para los agentes de la Productora de Eventos A2A.
 
 Uso:
-    python main.py {coordinador|eventos|pastelero|banquetero|musica} "pregunta"
-    python main.py {coordinador|eventos|pastelero|banquetero|musica} "pregunta" --saltos
-    python main.py {coordinador|eventos|pastelero|banquetero|musica} --diagrama
+    python main.py {coordinador|eventos|pastelero|banquetero|musica|disponibilidad} "pregunta"
+    python main.py {coordinador|eventos|pastelero|banquetero|musica|disponibilidad} "pregunta" --saltos
+    python main.py {coordinador|eventos|pastelero|banquetero|musica|disponibilidad} --diagrama
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ PAQUETES: dict[str, str] = {
     "pastelero": "src.agente_pastelero",
     "banquetero": "src.agente_pastelero",
     "musica": "src.agente_musica",
+    "disponibilidad": "src.agente_disponibilidad",
 }
 
 MODULOS: tuple[str, ...] = ("graph", "crew")

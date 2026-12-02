@@ -21,6 +21,7 @@ SERVICIOS_INTERNOS = [
     ("Agente Banquetería y Pastelería", "src.agente_pastelero.server:app", "8002"),
     ("Agente Musical y DJ de Eventos", "src.agente_musica.server:app", "8003"),
     ("Agente Productor de Eventos", "src.agente_eventos.server:app", "8004"),
+    ("Agente de Disponibilidad (n8n)", "src.agente_disponibilidad.server:app", "8005"),
     ("Coordinador Principal A2A", "src.coordinador.server:app", "8007"),
 ]
 

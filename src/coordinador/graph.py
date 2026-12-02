@@ -28,6 +28,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from pydantic import BaseModel, Field, create_model
 
+from src.agente_disponibilidad.graph import extraer_fecha_texto
 from src.agente_eventos.graph import _verificar_bloqueo_seguridad_eventos
 from src.agente_eventos.prompts import SYSTEM_PROMPT as PROMPT_WORKER_EVENTOS
 from src.agente_eventos.tools import (
@@ -251,7 +252,17 @@ def _es_flujo_worker_react_propio(texto: str) -> bool:
             "bruno mars", "luis miguel", "marc anthony", "playlist", "itunes", "deezer",
         )
     )
-    return habla_de_logistica_o_rag and not habla_de_pasteleria_especifica and not habla_de_musica_especifica
+    # Fechas, feriados y recargos por día los resuelve el flujo n8n (Agente de disponibilidad) por A2A.
+    habla_de_disponibilidad_fecha = (
+        any(p in t for p in ("feriado", "recargo", "qué día cae", "que dia cae"))
+        or extraer_fecha_texto(t) is not None
+    )
+    return (
+        habla_de_logistica_o_rag
+        and not habla_de_pasteleria_especifica
+        and not habla_de_musica_especifica
+        and not habla_de_disponibilidad_fecha
+    )
 
 
 async def supervisor(state: Estado) -> dict:
@@ -430,7 +441,10 @@ async def supervisor(state: Estado) -> dict:
         "4. Si la consulta combina varios temas (por ejemplo: salón/evento + banquetería/postres + música), incluye TODOS los agentes "
         "correspondientes en la lista 'agentes' con su subconsulta específica sin alterar números, porciones ni condiciones.\n"
         "5. Si la consulta no tiene relación con producción de eventos, banquetería/pastelería ni música (ej. clima en Tokio, política, "
-        "fútbol, programación), elige flujo='fuera_de_alcance', deja 'agentes' vacío y 'agente_principal'='ninguno'.\n\n"
+        "fútbol, programación), elige flujo='fuera_de_alcance', deja 'agentes' vacío y 'agente_principal'='ninguno'.\n"
+        "6. Si la consulta pregunta por una fecha del evento, si es feriado, qué día cae, su disponibilidad o el recargo "
+        "por día (sábado, domingo, feriado), elige flujo='delegacion_a2a' y delega a 'Agente de disponibilidad' "
+        "con la fecha tal como la escribió el usuario.\n\n"
         f"Catálogo A2A:\n{catalogo_texto}"
         f"{bloque_historial}"
     )

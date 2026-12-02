@@ -24,13 +24,14 @@ URL_EVENTOS = (
     or os.getenv("URL_INNOVACION")
     or "http://127.0.0.1:8004"
 )
+URL_DISPONIBILIDAD = os.getenv("URL_DISPONIBILIDAD", "http://127.0.0.1:8005")
 
 # Direcciones adicionales de agentes remotos (separadas por comas).
 _urls_agentes = [u.strip() for u in os.getenv("URLS_AGENTES", "").split(",") if u.strip()]
 
 # Evitar duplicados si un agente ya está en alguna lista.
 URLS = []
-for _url in [URL_PASTELERO, URL_MUSICA, URL_EVENTOS] + _urls_agentes:
+for _url in [URL_PASTELERO, URL_MUSICA, URL_EVENTOS, URL_DISPONIBILIDAD] + _urls_agentes:
     if _url and _url not in URLS:
         URLS.append(_url)
 
@@ -42,6 +43,7 @@ def _cargar_agentes_integrados() -> list[dict]:
         ("src.agente_pastelero.server", "src.agente_pastelero.graph", URL_PASTELERO),
         ("src.agente_musica.server", "src.agente_musica.graph", URL_MUSICA),
         ("src.agente_eventos.server", "src.agente_eventos.graph", URL_EVENTOS),
+        ("src.agente_disponibilidad.server", "src.agente_disponibilidad.graph", URL_DISPONIBILIDAD),
     ]
     import importlib
 

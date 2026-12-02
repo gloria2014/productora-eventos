@@ -364,3 +364,69 @@ def test_respaldo_automatico_ante_error_503() -> None:
     )
     assert resultado == "Respuesta exitosa con gemini-2.5-flash-lite"
     assert intentos == ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+
+
+# ---------------------------------------------------------------------
+# Ampliación: Flujo adicional A2A con n8n (Agente de disponibilidad)
+# ---------------------------------------------------------------------
+import httpx
+
+from src.agente_disponibilidad import graph as agente_disponibilidad
+
+
+def _simular_n8n(monkeypatch, manejador) -> None:
+    """Reemplaza la red por un transporte simulado que responde como el webhook de n8n."""
+    cliente_real = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: cliente_real(transport=httpx.MockTransport(manejador), **kwargs),
+    )
+    monkeypatch.setenv("N8N_WEBHOOK_URL", "https://n8n.prueba/webhook/disponibilidad-fecha")
+    monkeypatch.setenv("N8N_TOKEN", "token-n8n-prueba")
+
+
+def test_flujo_n8n_disponibilidad_encargo_y_resultado(monkeypatch) -> None:
+    """El agente encarga la fecha a n8n (con token) y usa el resultado con el id de ejecución."""
+    recibido: dict = {}
+
+    def manejador(peticion: httpx.Request) -> httpx.Response:
+        recibido["cuerpo"] = json.loads(peticion.content)
+        recibido["token"] = peticion.headers.get("X-Token-N8N")
+        return httpx.Response(200, json={
+            "fecha": "2027-09-18", "dia_semana": "sábado", "es_feriado": True,
+            "nombre_feriado": "Independence Day", "recargo_pct": 20,
+            "observacion": "Feriado: alta demanda.", "fuente": "API Nager.Date", "id_ejecucion": "4242",
+        })
+
+    _simular_n8n(monkeypatch, manejador)
+    respuesta = asyncio.run(
+        agente_disponibilidad.responder("¿Qué recargo tiene un matrimonio el 18-09-2027?", "pytest-n8n")
+    )
+    assert recibido["cuerpo"]["fecha"] == "2027-09-18"
+    assert recibido["token"] == "token-n8n-prueba"
+    assert "ejecución 4242" in respuesta
+    assert "20%" in respuesta and "feriado" in respuesta.lower()
+    # El router no debe desviar consultas de fecha al Worker ReAct propio.
+    assert _es_flujo_worker_react_propio("Cotiza un salón para el 18-09-2027 y dime el recargo") is False
+    assert _es_flujo_worker_react_propio("¿Qué salones tienen disponibles para 100 invitados?") is True
+
+
+def test_flujo_n8n_timeout_mensaje_una_linea(monkeypatch) -> None:
+    """Si n8n no responde, el agente informa el fallo en una línea sin inventar el recargo."""
+
+    def manejador(peticion: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("tiempo agotado", request=peticion)
+
+    _simular_n8n(monkeypatch, manejador)
+    respuesta = asyncio.run(agente_disponibilidad.responder("¿Está libre el 2027-09-18?", "pytest-n8n"))
+    assert respuesta.startswith("Error: n8n no respondió en 20 s")
+    assert "\n" not in respuesta and "Traceback" not in respuesta
+    assert "%" not in respuesta
+
+
+def test_flujo_n8n_pide_fecha_si_falta() -> None:
+    """Sin fecha en el texto no se llama a n8n y se pide el dato faltante."""
+    respuesta = asyncio.run(agente_disponibilidad.responder("¿Tienen disponibilidad para mi boda?", "pytest-n8n"))
+    assert "necesito la fecha del evento" in respuesta
+    assert agente_disponibilidad.extraer_fecha_texto("18 de septiembre de 2027") == "2027-09-18"

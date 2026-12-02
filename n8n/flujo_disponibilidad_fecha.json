@@ -1,0 +1,71 @@
+{
+  "name": "Productora - Disponibilidad de fecha (A2A)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "disponibilidad-fecha",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook encargo A2A",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "disponibilidad-fecha"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://date.nager.at/api/v3/PublicHolidays/' + String($json.body.fecha || '').slice(0, 4) + '/CL' }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Feriados Chile (Nager.Date)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reglas de recargo de la Productora segun el dia del evento.\n// Feriado o vispera de feriado: +20 %, sabado: +15 %, viernes y domingo: +10 %, lunes a jueves: 0 %.\nconst cuerpo = $('Webhook encargo A2A').first().json.body || {};\nconst fecha = String(cuerpo.fecha || '');\n\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha)) {\n  return [{ json: { error: 'fecha_invalida', detalle: 'Se esperaba AAAA-MM-DD', id_ejecucion: $execution.id } }];\n}\n\nconst [anio, mes, dia] = fecha.split('-').map(Number);\nconst fechaUtc = new Date(Date.UTC(anio, mes - 1, dia));\nconst manana = new Date(fechaUtc.getTime() + 86400000).toISOString().slice(0, 10);\nconst dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];\nconst numeroDia = fechaUtc.getUTCDay();\n\n// La API devuelve una lista de feriados: n8n la separa en un item por feriado.\nconst feriados = $input.all().map(item => item.json).filter(f => f && f.date);\nconst apiDisponible = feriados.length > 0;\n\nconst feriado = feriados.find(f => f.date === fecha);\nconst vispera = feriados.find(f => f.date === manana);\n\nlet recargo = 0;\nlet observacion = 'Día hábil sin recargo.';\nif (feriado) {\n  recargo = 20;\n  observacion = `Feriado (${feriado.localName}): alta demanda de salones y personal.`;\n} else if (vispera) {\n  recargo = 20;\n  observacion = `Víspera de feriado (${vispera.localName}): alta demanda de salones y personal.`;\n} else if (numeroDia === 6) {\n  recargo = 15;\n  observacion = 'Sábado: día de mayor demanda de eventos.';\n} else if (numeroDia === 5 || numeroDia === 0) {\n  recargo = 10;\n  observacion = numeroDia === 5 ? 'Viernes: demanda alta.' : 'Domingo: personal con tarifa de fin de semana.';\n}\n\nreturn [{\n  json: {\n    fecha,\n    dia_semana: dias[numeroDia],\n    es_feriado: apiDisponible ? Boolean(feriado) : null,\n    nombre_feriado: feriado ? feriado.localName : (vispera ? `víspera de ${vispera.localName}` : null),\n    recargo_pct: recargo,\n    observacion: apiDisponible ? observacion : observacion + ' No se pudo verificar feriados: la API externa no respondió.',\n    fuente: apiDisponible ? 'API Nager.Date (feriados oficiales de Chile)' : 'reglas_locales (feriados no verificados)',\n    id_ejecucion: $execution.id\n  }\n}];\n"
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Reglas de recargo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Responder al agente",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 0]
+    }
+  ],
+  "connections": {
+    "Webhook encargo A2A": {
+      "main": [[{ "node": "Feriados Chile (Nager.Date)", "type": "main", "index": 0 }]]
+    },
+    "Feriados Chile (Nager.Date)": {
+      "main": [[{ "node": "Reglas de recargo", "type": "main", "index": 0 }]]
+    },
+    "Reglas de recargo": {
+      "main": [[{ "node": "Responder al agente", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

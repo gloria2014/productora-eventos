@@ -212,6 +212,30 @@ async def probar_recorrido() -> int:
         )
 
         # -----------------------------------------------------------------
+        # 5B. FLUJO ADICIONAL A2A CON N8N (+1,0 pt Ampliación)
+        # -----------------------------------------------------------------
+        req_n8n = "¿Qué recargo tiene un matrimonio el 18-09-2027? ¿Es feriado?"
+        resp_n8n = await cliente.post(
+            f"{URL_BASE}/api/consultar",
+            headers=headers_ok,
+            json={"mensaje": req_n8n, "context_id": context_id_sesion},
+        )
+        d_n8n = resp_n8n.json()
+        texto_n8n = (d_n8n.get("respuesta") or "").replace("\n", " | ")
+        imprimir_ficha_caso(
+            numero="5B (Ampliación - Flujo adicional A2A con n8n +1,0 pt)",
+            titulo="Encargo A2A al Agente de disponibilidad, ejecución del workflow n8n y uso del resultado",
+            solicitud=req_n8n,
+            esperado="El Router delega por A2A a 'Agente de disponibilidad', que ejecuta el workflow n8n "
+            "(feriados Chile + reglas de recargo); la respuesta final indica feriado y recargo de 20 %.",
+            obtenido=(
+                f"flujo={d_n8n.get('flujo_ejecutado')} | especialistas_a2a={d_n8n.get('agentes_participantes')} | "
+                f"respuesta={texto_n8n[:360]}..."
+            ),
+            observaciones="Contrastar el id de ejecución de la respuesta con Executions en n8n Cloud.",
+        )
+
+        # -----------------------------------------------------------------
         # 6. DESPLIEGUE, MEMORIA PERSISTENTE SQLITE Y CONSOLA DE AUDITORÍA (Base 0,5 + Extras +1,5)
         # -----------------------------------------------------------------
         resp_trazas = await cliente.get(f"{URL_BASE}/registro?limite=5", headers=headers_ok)
