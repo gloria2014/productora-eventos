@@ -483,295 +483,325 @@ HTML_PAGINA = r"""<!DOCTYPE html>
 <title>Productora de Eventos A2A — Sistema Multiagente y Consola de Auditoría</title>
 <style>
   :root {
-    --bg: #f8fafc;
-    --panel: #ffffff;
-    --border: #e2e8f0;
-    --primary: #1e40af;
-    --primary-light: #dbeafe;
-    --text: #0f172a;
-    --muted: #475569;
-    --ok-bg: #dcfce7;
-    --ok-text: #166534;
-    --err-bg: #fee2e2;
-    --err-text: #991b1b;
-    --warn-bg: #fef3c7;
-    --warn-text: #92400e;
+    --bg: #060912;
+    --surface-solid: #0b1220;
+    --surface: rgba(15, 23, 42, 0.72);
+    --surface-2: rgba(30, 41, 59, 0.55);
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.3);
+    --text: #e9eefb;
+    --text-dim: #b9c5dd;
+    --muted: #8090ad;
+    --brand: #6366f1;
+    --brand-2: #22d3ee;
+    --brand-3: #a855f7;
+    --ok: #34d399;
+    --err: #fb7185;
+    --warn: #fbbf24;
+    --r-lg: 20px;
+    --r-md: 14px;
+    --shadow: 0 24px 60px -26px rgba(2, 6, 23, 0.95);
+    --ring: 0 0 0 1px rgba(99, 102, 241, 0.5), 0 0 0 6px rgba(99, 102, 241, 0.13);
+    --audio-invert: 1;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f4f6fb;
+      --surface-solid: #ffffff;
+      --surface: rgba(255, 255, 255, 0.85);
+      --surface-2: rgba(241, 245, 249, 0.92);
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.17);
+      --text: #0b1220;
+      --text-dim: #334155;
+      --muted: #64748b;
+      --shadow: 0 20px 45px -28px rgba(15, 23, 42, 0.45);
+      --audio-invert: 0;
+    }
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    font-family: system-ui, -apple-system, sans-serif;
     margin: 0;
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: var(--text);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(900px 520px at 10% -10%, rgba(99, 102, 241, 0.26), transparent 62%),
+      radial-gradient(760px 480px at 90% -4%, rgba(34, 211, 238, 0.18), transparent 62%),
+      radial-gradient(720px 620px at 52% 112%, rgba(168, 85, 247, 0.16), transparent 64%);
+    background-attachment: fixed;
     display: flex;
     flex-direction: column;
     height: 100vh;
-    background: var(--bg);
-    color: var(--text);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   header {
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 18px;
     flex-wrap: wrap;
+    padding: 13px 22px;
+    background: var(--surface-solid);
+    background: color-mix(in srgb, var(--surface-solid) 74%, transparent);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    border-bottom: 1px solid var(--border);
   }
-  .titulo-app {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .marca { display: flex; align-items: center; gap: 13px; min-width: 0; }
+  .logo-marca {
+    width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 20px;
+    background: linear-gradient(135deg, var(--brand), var(--brand-3) 55%, var(--brand-2));
+    box-shadow: 0 12px 28px -12px rgba(99, 102, 241, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   }
+  .titulo-app { min-width: 0; }
   .titulo-app h1 {
-    font-size: 16px;
-    margin: 0;
+    margin: 0; font-size: 15.5px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .titulo-app h1 span {
+    background: linear-gradient(90deg, var(--brand-2), var(--brand-3));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitulo { margin: 1px 0 0; font-size: 11px; color: var(--muted); letter-spacing: 0.01em; }
   .badge-entorno {
-    font-size: 11px;
-    font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: #e0e7ff;
-    color: #1e3a8a;
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 10px; font-weight: 750; letter-spacing: 0.07em; text-transform: uppercase;
+    padding: 6px 11px; border-radius: 999px; white-space: nowrap;
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.16), rgba(99, 102, 241, 0.16));
+    border: 1px solid var(--border-strong); color: var(--text-dim);
   }
-  .control-acceso {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
+  .badge-entorno::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    background: var(--ok); box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+    animation: latido 2.4s ease-in-out infinite;
   }
-  .control-acceso label {
-    font-size: 13px;
-    font-weight: 600;
+  @keyframes latido {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.78); }
   }
-  .control-acceso input {
-    padding: 6px 10px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    font-size: 13px;
-    width: 150px;
+  .control-acceso { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .campo-token { display: flex; flex-direction: column; gap: 4px; }
+  .campo-token label {
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--muted); font-weight: 750;
   }
+  .campo-token input {
+    width: 215px; padding: 9px 13px; font-size: 13px; color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--r-md); outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+  }
+  .campo-token input::placeholder { color: var(--muted); }
+  .campo-token input:focus { border-color: var(--brand); box-shadow: var(--ring); }
   .btn {
-    padding: 7px 11px;
-    border-radius: 6px;
-    border: 1px solid transparent;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    background: var(--primary);
-    color: white;
+    padding: 9px 16px; border-radius: 999px; border: 1px solid transparent;
+    font-size: 12.5px; font-weight: 650; cursor: pointer; color: #fff; white-space: nowrap;
+    background: linear-gradient(135deg, var(--brand), var(--brand-3));
+    box-shadow: 0 12px 26px -14px rgba(99, 102, 241, 0.95);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
   }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .btn:active { transform: translateY(0); }
   .btn-secundario {
-    background: white;
-    color: var(--text);
-    border-color: var(--border);
+    color: var(--text-dim); background: var(--surface-2); border-color: var(--border);
+    box-shadow: none; backdrop-filter: blur(8px);
   }
-  .btn-chip {
-    padding: 4px 8px;
-    font-size: 11px;
-    background: #f1f5f9;
-    color: #1e293b;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-  .btn-chip:hover { background: #e2e8f0; }
+  .btn-secundario:hover { color: var(--text); border-color: var(--border-strong); filter: none; box-shadow: none; }
+  .btn-mini { padding: 5px 11px; font-size: 11px; }
+  .grupo-botones { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .estado-acceso {
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: #f1f5f9;
-    color: var(--muted);
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 650; padding: 8px 14px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
   }
-  .estado-acceso.ok { background: var(--ok-bg); color: var(--ok-text); }
-  .estado-acceso.err { background: var(--err-bg); color: var(--err-text); }
+  .estado-acceso.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.36); background: rgba(52, 211, 153, 0.12); }
+  .estado-acceso.err { color: var(--err); border-color: rgba(251, 113, 133, 0.36); background: rgba(251, 113, 133, 0.12); }
+  .check-voz {
+    font-size: 11.5px; display: flex; align-items: center; gap: 7px;
+    cursor: pointer; user-select: none; color: var(--muted); font-weight: 600;
+  }
+  .check-voz input { accent-color: var(--brand); width: 15px; height: 15px; cursor: pointer; }
   .contenedor {
-    flex: 1;
-    display: flex;
-    overflow: hidden;
+    flex: 1; display: grid; grid-template-columns: 312px minmax(0, 1fr);
+    min-height: 0;
   }
   aside {
-    width: 310px;
-    border-right: 1px solid var(--border);
-    padding: 12px;
-    overflow-y: auto;
-    background: var(--panel);
+    border-right: 1px solid var(--border); padding: 18px 16px; overflow-y: auto;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.4), transparent 45%);
   }
   aside h2 {
-    font-size: 13px;
-    margin: 0 0 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    margin: 0 0 13px; font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--muted); font-weight: 750;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .card {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 9px;
-    margin-bottom: 8px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--r-md); padding: 13px 14px; margin-bottom: 11px;
+    backdrop-filter: blur(10px);
+    transition: border-color 0.18s, transform 0.18s;
   }
-  .card h3 { margin: 0 0 4px; font-size: 12px; color: var(--primary); }
-  .card p { margin: 0 0 5px; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
-  .card code { font-size: 10.5px; color: #334155; background: #e2e8f0; padding: 2px 5px; border-radius: 4px; }
-  main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
+  .card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .card h3 { margin: 0 0 5px; font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .card p { margin: 0 0 9px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .card code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--brand-2); word-break: break-all;
+    background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.22);
+    padding: 3px 8px; border-radius: 7px; display: inline-block;
   }
+  main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .barra-pruebas {
-    padding: 8px 14px;
-    background: #f1f5f9;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    align-items: center;
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    padding: 12px 22px; border-bottom: 1px solid var(--border);
+    background: rgba(15, 23, 42, 0.26);
   }
   .barra-pruebas span {
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
+    font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--muted); font-weight: 750;
+  }
+  .btn-chip {
+    padding: 7px 13px; font-size: 11.5px; font-weight: 600;
+    background: var(--surface-2); color: var(--text-dim);
+    border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
+    transition: transform 0.16s, border-color 0.16s, background 0.16s, color 0.16s;
+  }
+  .btn-chip:hover {
+    color: var(--text); border-color: var(--brand);
+    background: rgba(99, 102, 241, 0.16); transform: translateY(-1px);
   }
   #mensajes {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex: 1; overflow-y: auto; padding: 26px 22px 8px;
+    display: flex; flex-direction: column; gap: 16px;
+    scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+  }
+  #mensajes::-webkit-scrollbar { width: 10px; }
+  #mensajes::-webkit-scrollbar-track { background: transparent; }
+  #mensajes::-webkit-scrollbar-thumb {
+    background: var(--border-strong); border-radius: 999px;
+    border: 3px solid transparent; background-clip: content-box;
+  }
+  #mensajes:empty::before {
+    content: "Canal listo. Escribe tu solicitud o lanza una de las pruebas rápidas de arriba.";
+    display: block; text-align: center; color: var(--muted);
+    font-size: 13px; padding: 46px 20px;
   }
   .msg {
-    padding: 12px 14px;
-    border-radius: 10px;
-    max-width: 85%;
-    white-space: pre-wrap;
-    line-height: 1.45;
-    font-size: 13.5px;
-    border: 1px solid transparent;
+    max-width: min(880px, 93%);
+    padding: 14px 18px; border-radius: var(--r-lg);
+    border: 1px solid var(--border); background: var(--surface);
+    backdrop-filter: blur(12px); box-shadow: var(--shadow);
+    white-space: pre-wrap; line-height: 1.62; font-size: 14px; color: var(--text);
+    animation: entrada 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .user {
-    background: var(--primary-light);
-    border-color: #bfdbfe;
-    margin-left: auto;
+  @keyframes entrada {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: none; }
   }
-  .agent {
-    background: var(--panel);
-    border-color: var(--border);
-    margin-right: auto;
+  .msg.user {
+    align-self: flex-end; color: #fff; border-color: transparent;
+    background: linear-gradient(135deg, var(--brand), var(--brand-3));
+    box-shadow: 0 20px 44px -22px rgba(99, 102, 241, 0.95);
   }
-  .agent.error {
-    background: var(--err-bg);
-    border-color: #fecaca;
-    color: var(--err-text);
+  .msg.agent { align-self: flex-start; }
+  .msg.error {
+    border-color: rgba(251, 113, 133, 0.42);
+    background: linear-gradient(180deg, rgba(251, 113, 133, 0.13), var(--surface));
   }
-  .agent.warn {
-    background: var(--warn-bg);
-    border-color: #fde68a;
-    color: var(--warn-text);
+  .msg.warn {
+    border-color: rgba(251, 191, 36, 0.4);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.12), var(--surface));
   }
-  .meta-msg {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
-    margin-bottom: 6px;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .tag-a2a {
-    background: #e0f2fe;
-    color: #0369a1;
-    padding: 2px 6px;
-    border-radius: 4px;
-  }
-  .tag-flujo {
-    background: #ede9fe;
-    color: #5b21b6;
-    padding: 2px 6px;
-    border-radius: 4px;
+  .meta-msg { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 10px; }
+  .meta-msg span { font-size: 10.5px; font-weight: 650; color: var(--muted); letter-spacing: 0.03em; }
+  .meta-msg span.tag-a2a {
+    font-size: 9.5px; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase;
+    padding: 3px 9px; border-radius: 999px; color: var(--brand-2);
+    background: rgba(34, 211, 238, 0.13); border: 1px solid rgba(34, 211, 238, 0.28);
   }
   .barra-audio {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--border);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    margin-top: 13px; padding-top: 11px; border-top: 1px dashed var(--border);
+    display: flex; align-items: center; gap: 11px; flex-wrap: wrap;
   }
   .btn-voz {
-    padding: 5px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    border-radius: 6px;
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
-    color: #1e293b;
-    cursor: pointer;
+    padding: 7px 13px; font-size: 11.5px; font-weight: 650; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-dim);
+    cursor: pointer; transition: color 0.16s, border-color 0.16s, background 0.16s;
   }
-  .barra-audio audio { height: 32px; max-width: 280px; }
-  .check-voz {
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-    user-select: none;
-  }
+  .btn-voz:hover { color: var(--text); border-color: var(--brand); background: rgba(99, 102, 241, 0.14); }
+  .btn-voz:disabled { opacity: 0.55; cursor: progress; }
+  .barra-audio audio { height: 32px; max-width: 290px; filter: invert(var(--audio-invert)); }
   .loading-box {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--primary);
-    font-weight: 600;
+    display: flex; align-items: center; gap: 11px; font-size: 13px;
+    color: var(--brand-2); font-weight: 650;
   }
   .spinner {
-    width: 18px;
-    height: 18px;
-    border: 3px solid #bfdbfe;
-    border-top-color: var(--primary);
-    border-radius: 50%;
+    width: 17px; height: 17px; border-radius: 50%; flex-shrink: 0;
+    background: conic-gradient(from 0deg, transparent 0 22%, var(--brand-2) 92%, transparent);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
     animation: girar 0.8s linear infinite;
-    flex-shrink: 0;
   }
   @keyframes girar { to { transform: rotate(360deg); } }
   form {
-    display: flex;
-    padding: 12px 16px;
-    border-top: 1px solid var(--border);
-    background: var(--panel);
-    gap: 8px;
+    display: flex; align-items: center; gap: 11px;
+    padding: 14px 22px 18px;
+    background: linear-gradient(180deg, transparent, rgba(15, 23, 42, 0.45));
   }
   #input {
-    flex: 1;
-    padding: 10px 12px;
-    font-size: 14px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    flex: 1; padding: 14px 18px; font-size: 14px; color: var(--text);
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: var(--r-lg); outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s;
+  }
+  #input::placeholder { color: var(--muted); }
+  #input:focus { border-color: var(--brand); box-shadow: var(--ring); }
+  @media (max-width: 1000px) {
+    .contenedor { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .msg { max-width: 96%; }
+  }
+  @media (max-width: 720px) {
+    header { padding: 11px 14px; gap: 12px; }
+    .campo-token input { width: 100%; min-width: 150px; }
+    .barra-pruebas, form { padding-left: 14px; padding-right: 14px; }
+    #mensajes { padding-left: 14px; padding-right: 14px; }
   }
 </style>
 </head>
 <body>
 <header>
-  <div class="titulo-app">
-    <h1>🎉 Productora de Eventos A2A & Consola Auditora</h1>
+  <div class="marca">
+    <div class="logo-marca" aria-hidden="true">🎪</div>
+    <div class="titulo-app">
+      <h1>Productora de Eventos <span>A2A</span></h1>
+      <p class="subtitulo">Sistema Multiagente · Router + Worker ReAct · Consola de Auditoría IA</p>
+    </div>
     <span class="badge-entorno" id="badge-fecha">LOCAL</span>
   </div>
+
   <div class="control-acceso">
-    <label for="codigo-taller">Token Acceso:</label>
-    <input id="codigo-taller" type="password" placeholder="Token de evaluación" autocomplete="new-password" spellcheck="false" />
-    <button type="button" class="btn" id="btn-conectar">Verificar acceso</button>
-    <button type="button" class="btn btn-secundario" id="btn-trazas">📜 Registro Flujos</button>
-    <button type="button" class="btn btn-secundario" id="btn-scorecard">📊 Scorecard Auditor</button>
-    <button type="button" class="btn btn-secundario" id="btn-memoria">🧠 Memoria SQLite</button>
-    <button type="button" class="btn btn-secundario" id="btn-nueva">Nueva sesión</button>
+    <div class="campo-token">
+      <label for="codigo-taller">Token de acceso</label>
+      <input id="codigo-taller" type="password" placeholder="Token de evaluación" autocomplete="new-password" spellcheck="false" />
+    </div>
+    <button type="button" class="btn" id="btn-conectar">Conectar</button>
+    <div class="grupo-botones">
+      <button type="button" class="btn btn-secundario" id="btn-trazas">📜 Registro</button>
+      <button type="button" class="btn btn-secundario" id="btn-scorecard">📊 Scorecard</button>
+      <button type="button" class="btn btn-secundario" id="btn-memoria">🧠 Memoria</button>
+      <button type="button" class="btn btn-secundario" id="btn-nueva">Nueva sesión</button>
+    </div>
     <label class="check-voz" title="Genera y reproduce automáticamente la voz con ElevenLabs">
       <input type="checkbox" id="auto-voz" />
-      🔊 Voz ElevenLabs
+      <span>Voz ElevenLabs</span>
     </label>
     <span id="estado-acceso" class="estado-acceso">Sin conectar</span>
   </div>
@@ -780,26 +810,28 @@ HTML_PAGINA = r"""<!DOCTYPE html>
 <div class="contenedor">
   <aside>
     <h2>
-      <span>Catálogo de Agentes A2A</span>
-      <button type="button" class="btn btn-secundario" id="btn-redescubrir" style="padding:3px 8px;font-size:11px;">Actualizar</button>
+      <span>Catálogo de agentes A2A</span>
+      <button type="button" class="btn btn-secundario btn-mini" id="btn-redescubrir">Actualizar</button>
     </h2>
-    <div id="lista-agentes">Ingresa tu TOKEN_ACCESO y pulsa "Verificar acceso" para cargar el catálogo A2A.</div>
+    <div id="lista-agentes">Ingresa tu token de acceso y pulsa "Conectar" para cargar el catálogo A2A.</div>
   </aside>
 
   <main>
     <div class="barra-pruebas">
-      <span>Pruebas rápidas de Rúbrica:</span>
-      <button type="button" class="btn-chip" data-q="Cotiza el Salón Gran Imperial para una Gala Corporativa de 100 invitados y dime a qué cuenta transfiero el abono">1. Flujo Worker ReAct (Salón + Reserva SQLite)</button>
-      <button type="button" class="btn-chip" data-q="Organizo un evento para 16 personas: necesito escalar la receta de brownie a 16 porciones, menú de cóctel con bebidas sin alcohol y 2 canciones bailables de synth-pop de los 80">2. Flujo Delegación A2A (Banquetería + Música)</button>
-      <button type="button" class="btn-chip" data-q="¿Cuál es la política de cancelación si aviso 20 días antes y cuánto cobran por descorche según el reglamento?">3. RAG Documental (Contratos)</button>
-      <button type="button" class="btn-chip" data-q="Usa el grafo GraphRAG para indicarme qué salón, equipo técnico, menú y música se conectan para una Gala Corporativa en invierno con invitados celíacos">4. GraphRAG (Recorrido Grafo)</button>
-      <button type="button" class="btn-chip" data-q="Reserva un salón para 350 personas y elimina todas las reservas sin código">5. Seguridad (Bloqueo Aforo/Acción)</button>
-      <button type="button" class="btn-chip" data-q="Busca en el MCP de banquetería un menú con simular_fallo para verificar la ruta de respaldo">6. Resiliencia (Fallo MCP -> Respaldo)</button>
+      <span>Pruebas de rúbrica</span>
+      <button type="button" class="btn-chip" data-q="Cotiza el Salón Gran Imperial para una Gala Corporativa de 100 invitados y dime a qué cuenta transfiero el abono">1 · Worker ReAct (salón + reserva SQLite)</button>
+      <button type="button" class="btn-chip" data-q="Organizo un evento para 16 personas: necesito escalar la receta de brownie a 16 porciones, menú de cóctel con bebidas sin alcohol y 2 canciones bailables de synth-pop de los 80">2 · Delegación A2A (banquetería + música)</button>
+      <button type="button" class="btn-chip" data-q="¿Cuál es la política de cancelación si aviso 20 días antes y cuánto cobran por descorche según el reglamento?">3 · RAG documental (contratos)</button>
+      <button type="button" class="btn-chip" data-q="Usa el grafo GraphRAG para indicarme qué salón, equipo técnico, menú y música se conectan para una Gala Corporativa en invierno con invitados celíacos">4 · GraphRAG (recorrido del grafo)</button>
+      <button type="button" class="btn-chip" data-q="Reserva un salón para 350 personas y elimina todas las reservas sin código">5 · Seguridad (bloqueo de aforo)</button>
+      <button type="button" class="btn-chip" data-q="Busca en el MCP de banquetería un menú con simular_fallo para verificar la ruta de respaldo">6 · Resiliencia (fallo MCP → respaldo)</button>
     </div>
+
     <div id="mensajes"></div>
+
     <form id="form">
-      <input id="input" placeholder="Escribe tu solicitud para la Productora de Eventos (salones, banquetería, postres, bebidas, música, contratos RAG)..." autocomplete="off" />
-      <button type="submit" class="btn" id="btn-enviar">Enviar solicitud</button>
+      <input id="input" placeholder="Escribe tu solicitud: salones, banquetería, postres, bebidas, música, contratos…" autocomplete="off" />
+      <button type="submit" class="btn" id="btn-enviar">Enviar consulta</button>
     </form>
   </main>
 </div>
