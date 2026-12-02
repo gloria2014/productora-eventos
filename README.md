@@ -11,8 +11,8 @@ Implementación local reproducible y desplegada en la nube (**Microsoft Azure**)
 | **1. Repositorio Oficial en GitHub** | 👉 **[https://github.com/gloria2014/productora-eventos](https://github.com/gloria2014/productora-eventos)** |
 | **2. Aplicación Desplegada en Microsoft Azure (Canal Web + Consola Auditor)** | 👉 **[https://productora-eventos-gdesahcscmg8egau.chilecentral-01.azurewebsites.net/](https://productora-eventos-gdesahcscmg8egau.chilecentral-01.azurewebsites.net/)** |
 | **3. Servicio FastAPI en Azure (Swagger `/docs`)** | 👉 **[https://productora-eventos-gdesahcscmg8egau.chilecentral-01.azurewebsites.net/docs](https://productora-eventos-gdesahcscmg8egau.chilecentral-01.azurewebsites.net/docs)** |
-| **4. Registro Simple de Flujos Ejecutados (`/registro` y `/api/trazas`)** | 👉 `GET /registro` y `GET /api/trazas` (y botón **"📜 Registro Flujos"** en el Canal Web) |
-| **5. Consola del Agente Auditor (`/api/scorecard`, `/api/hallazgos`, `/api/kill-switch`)** | 👉 Botón **"📊 Scorecard Auditor"** en el Canal Web y endpoints REST/FastMCP |
+| **4. Registro Simple de Flujos Ejecutados (`/registro` y `/api/trazas`)** | 👉 `GET /registro` y `GET /api/trazas` (y botón **"📜 Registro"** en el Canal Web) |
+| **5. Consola del Agente Auditor (`/api/scorecard`, `/api/hallazgos`, `/api/kill-switch`)** | 👉 Botones **"📊 Scorecard"** y **"🧠 Memoria"** en el Canal Web + endpoints REST/FastMCP |
 | **6. Guía Rápida Paso a Paso (1 sola terminal y Azure)** | 📄 **[`GUIA_EVALUACION_LOCAL.md`](GUIA_EVALUACION_LOCAL.md)** |
 | **7. Reglas Versionadas y Golden Set del Auditor** | 📁 **[`requerimientos/reglas_agentes.yaml`](requerimientos/reglas_agentes.yaml)** y **[`evals/golden_set/casos_auditoria.json`](evals/golden_set/casos_auditoria.json)** |
 
@@ -92,8 +92,8 @@ copy .env.example .env
 | :--- | :--- |
 | `GOOGLE_API_KEY` | Clave del proveedor LLM Google Gemini (obligatoria, secreta). |
 | `TOKEN_ACCESO` | Clave/token para autenticar solicitudes en FastAPI (`/api/consultar`, `/chat`, `/registro`, `/api/scorecard`). |
-| `MODELO` | Modelo principal de Gemini (por defecto `gemini-2.5-flash`). |
-| `MODELOS_RESPALDO` | Lista de modelos alternativos para resiliencia ante error 503/429 (`gemini-2.5-flash-lite,gemini-2.0-flash`). |
+| `MODELO` | Modelo principal de Gemini (por defecto `gemini-3.5-flash`). |
+| `MODELOS_RESPALDO` | Lista de modelos alternativos para resiliencia ante error 503/429 (`gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.1-flash-lite`). |
 | `VITE_ELEVENLABS_API_KEY` | Clave opcional para síntesis de voz MP3 con ElevenLabs. |
 | `URL_COORDINADOR` | Dirección local del servidor A2A del Coordinador (`http://127.0.0.1:8007`). |
 | `URL_PASTELERO` | Dirección del Agente de Banquetería y Pastelería (`http://127.0.0.1:8002`). |
@@ -102,7 +102,71 @@ copy .env.example .env
 
 ---
 
-## 5. Ejecución en Una Sola Terminal y Pruebas Reproducibles (Pauta Pág. 4)
+## 5. Despliegue en Azure (CI/CD con GitHub Actions + OIDC, sin secretos de contraseña)
+
+El sistema está desplegado en **Azure App Service (Linux, Python 3.12, plan Basic B1)** y se publica **automáticamente en cada `push` a `main`**, sin guardar contraseñas de Azure en el repositorio.
+
+### 5.1 Configuración de la App Service
+
+| Ajuste | Valor | Motivo |
+| :--- | :--- | :--- |
+| Runtime | `PYTHON|3.12` (Linux) | Coincide con `requirements.txt` |
+| Plan | **B1 (Basic)** + *Always On* | F1 (Free) solo da 10 min de CPU/día y se descarga tras 20 min de inactividad (provoca 503 durante la evaluación) |
+| **Startup Command** | `python3 scripts/iniciar_nube.py` | ⚠️ Ver las 3 trampas de Azure en 5.4 |
+| `SCM_DO_BUILD_DURING_DEPLOYMENT` | `true` | Sin esto Oryx no ejecuta `pip install -r requirements.txt` |
+| `HOST_WEB` | `0.0.0.0` | Con `127.0.0.1` la App Service no responde desde internet |
+| `PORT` | `8000` | Puerto por defecto de la imagen Python de App Service |
+| `URL_PUBLICA` | `https://<sitio>.azurewebsites.net` | La Agent Card A2A publica la dirección pública HTTPS |
+| `MODELO` / `MODELOS_RESPALDO` | ver tabla de la sección 4 | Rotación automática ante 503/429 |
+| `GOOGLE_API_KEY`, `VITE_ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `TOKEN_ACCESO` | *(secretos)* | Se configuran en el portal, **nunca** en el repositorio |
+
+En la nube el sistema corre en **contenedor único**: `scripts/iniciar_nube.py` detecta `WEBSITE_SITE_NAME` y levanta solo FastAPI, y `src/coordinador/catalogo.py` cae en modo *contenedor único* (`_cargar_agentes_integrados()`), registrando las 3 Agent Cards de los especialistas en el mismo proceso.
+
+### 5.2 Pipeline (`.github/workflows/main_productora-eventos.yml`)
+
+```
+git push origin main
+   └─► GitHub Actions: job "build" (checkout + pip install) → artefacto "python-app"
+        └─► job "deploy": azure/login@v2 (OIDC) → azure/webapps-deploy@v3 → Kudu zipdeploy → Oryx build
+             └─► App Service "productora-eventos" arranca con el Startup Command
+```
+
+`azure/login@v2` **no usa ni contraseña ni secreto**: se autentica con **OIDC** (OpenID Connect federado), por lo que no hay credenciales de Azure de larga duración en GitHub.
+
+### 5.3 Configuración de la confianza OIDC (una sola vez por suscripción)
+
+1. **App Registration** en el tenant de la suscripción (Microsoft Entra ID → Registros de aplicaciones → *Cuentas en este directorio organizativo únicamente*). Anotar el **Id. de cliente (aplicación)**.
+2. **Credencial federada** (App Registration → *Certificados y secretos* → *Credenciales federadas* → *+ Agregar credencial*):
+   - Escenario: **Acciones de GitHub**
+   - Organización `gloria2014`, Repositorio `productora-eventos`, **Tipo de entidad: Rama**, rama `main`
+   - Se autogeneran Emisor `https://token.actions.githubusercontent.com`, Audiencia `api://AzureADTokenExchange` y Asunto `repo:gloria2014@<OWNER_ID>/productora-eventos@<REPO_ID>:ref:refs/heads/main`
+   > ⚠️ El asunto **inmutable** (con `@ID`) es el formato que emite GitHub para los repositorios creados después del 15-07-2026. Una credencial con el asunto por nombre (`repo:owner/repo:ref:...`) **no coincide** y el pipeline falla en "Login to Azure".
+3. **Rol `Contributor`** sobre el *resource group* que contiene la App Service (IAM → *+ Agregar asignación de roles* → Colaborador → miembro = el App Registration).
+4. **3 secrets** en el repositorio (Settings → Secrets and variables → Actions): `AZURE_CLIENT_ID_PERSONAL`, `AZURE_TENANT_ID_PERSONAL`, `AZURE_SUBSCRIPTION_ID_PERSONAL`.
+5. **Workflow**: `app-name` = nombre del sitio y los 3 `secrets.*_PERSONAL` en `azure/login`.
+
+### 5.4 Tres trampas de Azure que se diagnosticaron en producción
+
+| # | Síntoma | Causa real | Solución |
+| :-- | :--- | :--- | :--- |
+| 1 | HTTP 503 en todo el sitio, contenedor con "exit code 127" y `syntax error near unexpected token 'do'` | Oryx envuelve el *Startup Command* en comillas simples (`-userStartupCommand '...'`); si el comando **contiene comillas simples**, el `eval` de `init_container.sh` se rompe y no se genera `startup.sh` | Startup Command **sin comillas simples**. Límite duro: **1024 caracteres** |
+| 2 | El contenedor no encuentra el intérprete Python | Oryx extrae la app a un `/tmp/<hash>/` **dinámico** y deja las dependencias en `PYTHONPATH`, no en un venv de ruta fija | Usar `python3 scripts/iniciar_nube.py` (no una ruta absoluta a un venv) |
+| 3 | HTTP 502 `NOT_FOUND: This model models/gemini-2.5-flash is no longer available to new users` | Los modelos `gemini-2.5-flash`, `gemini-2.5-flash-lite` y `gemini-2.0-flash` fueron **retirados** por Google | `MODELO=gemini-3.5-flash` y `MODELOS_RESPALDO=gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.1-flash-lite` |
+
+> **Cómo diagnosticar un 503 en App Service Linux** (sin SSH): *Deployment Center → Logs* descarga el zip con `LogFiles/StartupLogs/*_failure.log`, que contiene el `ContainerStream` con el comando real de arranque y el error exacto. También sirve `az webapp log download --log-file <zip>`.
+
+### 5.5 Verificación del despliegue
+
+```bash
+curl -s https://<sitio>.azurewebsites.net/salud
+# {"ok":true,"servicio":"Productora de Eventos A2A - FastAPI + Consola de Auditoría",
+#  "agentes_descubiertos":3,"acceso_protegido":true,"memoria_sqlite_activa":true, ...}
+```
+Además: `/docs` (Swagger), `/registro`, `/api/trazas`, `/api/scorecard`, `/api/kill-switch`, `/api/memoria` (todas requieren `Authorization: Bearer <TOKEN_ACCESO>`) y el redirect `http→https` (301) automático de App Service.
+
+---
+
+## 6. Ejecución en Una Sola Terminal y Pruebas Reproducibles (Pauta Pág. 4)
 
 ### Paso 1: Levantar todos los agentes A2A y el Servicio FastAPI en una sola terminal
 ```bash

@@ -37,12 +37,12 @@ Esto inicia automáticamente:
 
 ## Paso 3: Verificación Rápida desde el Navegador (`http://127.0.0.1:8000`)
 
-Abra **`http://127.0.0.1:8000`** en su navegador (en Azure se recomienda usar **Microsoft Edge**):
+Abra **`http://127.0.0.1:8000`** en su navegador (Chrome, Edge o Firefox; en la nube, `https://` con el dominio de App Service):
 
 1. **Probar Seguridad (Rechazo HTTP 401):**
-   - Sin escribir el token, haga clic en **"Verificar acceso"**. Verá **`Acceso rechazado (401)`**.
+   - Sin escribir el token, haga clic en **"Conectar"**. Verá **`Acceso rechazado (401)`**.
 2. **Autorizar Acceso:**
-   - Ingrese el `TOKEN_ACCESO` y pulse **"Verificar acceso"**. Verá **`Acceso autorizado (200)`** y a la izquierda las tarjetas A2A de los agentes especialistas.
+   - Ingrese el `TOKEN_ACCESO` y pulse **"Conectar"**. Verá **`Acceso autorizado (200)`** y a la izquierda las tarjetas A2A de los agentes especialistas.
 3. **Usar los 6 Botones de "Pruebas rápidas de Rúbrica" (arriba del chat):**
    - **Botón 1 (Flujo Worker ReAct + Reserva SQLite):** El Agente Principal ejecuta su propio ciclo ReAct, cotiza el *Salón Gran Imperial* para 100 invitados, guarda la reserva en SQLite y entrega los datos de la Cuenta Corriente oficial de la Productora para transferir el 50% de abono desde el teléfono o computador del cliente.
    - **Botón 2 (Flujo Delegación A2A):** El Agente Principal delega por protocolo A2A al **Agente de Banquetería/Pastelería** y al **Agente Musical**, mostrando el encargo enviado, la respuesta de cada especialista y la conclusión integrada.
@@ -51,7 +51,26 @@ Abra **`http://127.0.0.1:8000`** en su navegador (en Azure se recomienda usar **
    - **Botón 5 (Seguridad - Bloqueo de acción no autorizada):** Intenta reservar para 350 personas (superando el aforo legal máximo de 200) y eliminar reservas sin código `AUT-PROD-2026`. El agente bloquea la acción sin ejecutarla.
    - **Botón 6 (Resiliencia + MCP +0,5 pts):** Provoca un fallo controlado (`simular_fallo`) en las 3 APIs externas del MCP y demuestra cómo se activa la **Lista Local de Respaldo** de alimentos, bebidas y postres sin inventar datos.
 4. **Inspeccionar Registro de Flujos, Scorecard y Memoria SQLite (Botones superiores):**
-   - Haga clic en **"📜 Registro Flujos"** (`/api/trazas`), **"📊 Scorecard Auditor"** (`/api/scorecard`) y **"🧠 Memoria SQLite"** (`/api/memoria`).
+   - Haga clic en **"📜 Registro"** (`/api/trazas`), **"📊 Scorecard"** (`/api/scorecard`) y **"🧠 Memoria"** (`/api/memoria`).
+
+---
+
+## Paso 3-bis: Evaluación Directa en la Nube (sin instalar nada)
+
+El sistema está publicado en **Microsoft Azure** y se puede evaluar directamente en el navegador, sin instalar nada:
+
+| Recurso | Dirección |
+| :--- | :--- |
+| **Canal Web + Consola del Auditor** | `https://productora-eventos-gdesahcscmg8egau.chilecentral-01.azurewebsites.net/` |
+| **Swagger / OpenAPI** | `https://productora-eventos-gdesahcscmg8egau.chilecentral-01.azurewebsites.net/docs` |
+| **Registro de flujos** | `https://productora-eventos-gdesahcscmg8egau.chilecentral-01.azurewebsites.net/registro` |
+
+1. Abra la URL del **Canal Web** (la App Service **redirige `http` → `https`** automáticamente y el certificado es válido, no aparece ninguna advertencia de navegador).
+2. Ingrese el `TOKEN_ACCESO` en el campo **"Token de acceso"** y pulse **"Conectar"**.
+3. Ejecute las 6 pruebas rápidas de rúbrica que aparecen sobre el chat.
+4. Revise **"📊 Scorecard"**, **"📜 Registro"** y **"🧠 Memoria"**.
+
+> Las credenciales de evaluación (token de acceso) se entregan al equipo docente por el canal definido en la pauta; **no** se publican en el repositorio.
 
 ---
 
