@@ -348,7 +348,7 @@ def test_respaldo_automatico_ante_error_503() -> None:
 
     async def simular_llamada(modelo: str) -> str:
         intentos.append(modelo)
-        if modelo == "gemini-2.5-flash":
+        if modelo == "gemini-3.5-flash":
             raise RuntimeError(
                 "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand.', 'status': 'UNAVAILABLE'}}"
             )
@@ -357,10 +357,10 @@ def test_respaldo_automatico_ante_error_503() -> None:
     assert es_error_saturacion_o_temporal(RuntimeError("503 UNAVAILABLE")) is True
     resultado = asyncio.run(
         ejecutar_con_respaldo(
-            modelos=["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+            modelos=["gemini-3.5-flash", "gemini-3.5-flash-lite"],
             funcion_por_modelo=simular_llamada,
             etiqueta="Prueba",
         )
     )
-    assert resultado == "Respuesta exitosa con gemini-2.5-flash-lite"
-    assert intentos == ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    assert resultado == "Respuesta exitosa con gemini-3.5-flash-lite"
+    assert intentos == ["gemini-3.5-flash", "gemini-3.5-flash-lite"]

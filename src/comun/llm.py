@@ -9,15 +9,15 @@ from typing import Any, Callable
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 MODELOS_RESPALDO_DEFECTO = (
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.1-flash-lite",
 )
 
 
 def obtener_lista_modelos(modelo_principal: str | None = None) -> list[str]:
     """Devuelve la lista ordenada de modelos a probar (principal + respaldos sin duplicados)."""
-    principal = (modelo_principal or os.getenv("MODELO") or "gemini-2.5-flash").strip()
+    principal = (modelo_principal or os.getenv("MODELO") or "gemini-3.5-flash").strip()
     configurados = os.getenv("MODELOS_RESPALDO", "")
     if configurados.strip():
         extras = [m.strip() for m in configurados.split(",") if m.strip()]

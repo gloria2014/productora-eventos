@@ -426,7 +426,7 @@ def registrar_traza(
     delegaciones_a2a: list[str] | None = None,
     llamadas_mcp: list[str] | None = None,
     latencia_ms: int = 0,
-    modelo_usado: str = "gemini-2.5-flash",
+    modelo_usado: str = "gemini-3.5-flash",
     pii_detectada: bool = False,
     severidad_hallazgo: str = "ninguna",
     detalle_hallazgo: str = "",

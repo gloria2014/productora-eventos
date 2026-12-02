@@ -56,7 +56,7 @@ from .cliente import preguntar
 
 load_dotenv(override=True)
 
-MODELO = os.getenv("MODELO", "gemini-2.5-flash")
+MODELO = os.getenv("MODELO", "gemini-3.5-flash")
 CLAVE_API = (
     os.getenv("GOOGLE_API_KEY")
     or os.getenv("GEMINI_API_KEY")

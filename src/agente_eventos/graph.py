@@ -37,7 +37,7 @@ from .tools import (
 _RAIZ_PROYECTO = Path(__file__).resolve().parent.parent.parent
 load_dotenv(dotenv_path=_RAIZ_PROYECTO / ".env", override=True)
 
-MODELO = os.getenv("MODELO", "gemini-2.5-flash")
+MODELO = os.getenv("MODELO", "gemini-3.5-flash")
 CLAVE_API = (
     os.getenv("GOOGLE_API_KEY")
     or os.getenv("GEMINI_API_KEY")
