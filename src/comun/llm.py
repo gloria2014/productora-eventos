@@ -11,7 +11,6 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 MODELOS_RESPALDO_DEFECTO = (
     "gemini-2.5-flash",
     "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
 )
 
 

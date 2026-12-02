@@ -93,7 +93,7 @@ copy .env.example .env
 | `GOOGLE_API_KEY` | Clave del proveedor LLM Google Gemini (obligatoria, secreta). |
 | `TOKEN_ACCESO` | Clave/token para autenticar solicitudes en FastAPI (`/api/consultar`, `/chat`, `/registro`, `/api/scorecard`). |
 | `MODELO` | Modelo principal de Gemini (por defecto `gemini-2.5-flash`). |
-| `MODELOS_RESPALDO` | Lista de modelos alternativos para resiliencia ante error 503/429 (`gemini-2.5-flash-lite,gemini-2.0-flash`). |
+| `MODELOS_RESPALDO` | Lista de modelos alternativos para resiliencia ante error 503/429 (`gemini-2.5-flash-lite`). |
 | `VITE_ELEVENLABS_API_KEY` | Clave opcional para síntesis de voz MP3 con ElevenLabs. |
 | `URL_COORDINADOR` | Dirección local del servidor A2A del Coordinador (`http://127.0.0.1:8007`). |
 | `URL_PASTELERO` | Dirección del Agente de Banquetería y Pastelería (`http://127.0.0.1:8002`). |
