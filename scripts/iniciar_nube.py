@@ -29,6 +29,13 @@ def main() -> int:
     procesos: list[subprocess.Popen] = []
     ejecutable = sys.executable
 
+    # Forzar UTF-8 en este proceso y en los servidores hijos: en Windows la consola
+    # usa cp1252 y un print con emojis (ej. ✅) rompe la consulta con error 502.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    entorno_hijos = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+
     puerto_principal = os.getenv("PORT") or os.getenv("WEBSITES_PORT") or os.getenv("PUERTO_WEB") or "8000"
     host_principal = os.getenv("HOST_WEB", "0.0.0.0")
 
@@ -62,6 +69,7 @@ def main() -> int:
                     puerto,
                 ],
                 cwd=str(RAIZ),
+                env=entorno_hijos,
             )
             procesos.append(proc)
             time.sleep(1.2)
@@ -87,6 +95,7 @@ def main() -> int:
                 str(puerto_principal),
             ],
             cwd=str(RAIZ),
+            env=entorno_hijos,
         )
         procesos.append(proc_web)
         return proc_web.wait()
