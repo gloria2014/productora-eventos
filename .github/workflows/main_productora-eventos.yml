@@ -2,7 +2,7 @@
 # More GitHub Actions for Azure: https://github.com/Azure/actions
 # More info on Python, GitHub Actions, and Azure App Service: https://aka.ms/python-webapps-actions
 
-name: Build and deploy Python app to Azure Web App - sistema-multiagente-a2a-uai
+name: Build and deploy Python app to Azure Web App - productora-eventos
 
 on:
   push:
@@ -63,14 +63,14 @@ jobs:
       - name: Login to Azure
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_98D3187F99464A01BA18EC38E8EE7D46 }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_7A578376AB524FCE8A6AFDB800746F61 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_1504F36EB73A46ECB7B7E52A3BCFD9AD }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID_PERSONAL }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID_PERSONAL }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID_PERSONAL }}
 
       - name: 'Deploy to Azure Web App'
         uses: azure/webapps-deploy@v3
         id: deploy-to-webapp
         with:
-          app-name: 'sistema-multiagente-a2a-uai'
+          app-name: 'productora-eventos'
           slot-name: 'Production'
           
