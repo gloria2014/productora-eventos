@@ -88,6 +88,7 @@ def cotizar_y_reservar_evento(
     invitados: int,
     fecha_evento: str = "Por confirmar",
     incluye_carpa_invierno: bool = False,
+    recargo_dia_pct: int = 0,
 ) -> str:
     """Calcula el presupuesto logístico de un evento (salón, guardias OS-10, garzones y sonido), lo guarda en SQLite y entrega los datos de transferencia de la Productora.
 
@@ -96,6 +97,7 @@ def cotizar_y_reservar_evento(
     invitados: número exacto de personas (obligatorio mayor a 0 y dentro del aforo legal).
     fecha_evento: fecha o mes estimado del evento.
     incluye_carpa_invierno: True si es en Terraza Jardín Botánico en invierno o lluvia (+$220.000 CLP).
+    recargo_dia_pct: recargo por día (feriado, víspera o fin de semana) informado por el flujo n8n; 0 si no aplica.
     """
     if invitados <= 0:
         return (
@@ -134,7 +136,10 @@ def cotizar_y_reservar_evento(
     costo_tecnico = 250000
     costo_carpa = 220000 if (incluye_carpa_invierno or "invierno" in fecha_evento.lower()) else 0
 
-    total_logistica = costo_salon + costo_guardias + costo_garzones + costo_tecnico + costo_carpa
+    subtotal_logistica = costo_salon + costo_guardias + costo_garzones + costo_tecnico + costo_carpa
+    recargo_dia_pct = max(0, int(recargo_dia_pct or 0))
+    costo_recargo_dia = round(subtotal_logistica * recargo_dia_pct / 100)
+    total_logistica = subtotal_logistica + costo_recargo_dia
     registro = registrar_cotizacion_evento(
         context_id="cotizacion-react",
         tipo_evento=tipo_evento,
@@ -152,6 +157,12 @@ def cotizar_y_reservar_evento(
         if costo_carpa > 0
         else ""
     )
+    desglose_recargo = (
+        f"\n  • Recargo por día (feriado/fin de semana) {recargo_dia_pct}% sobre ${subtotal_logistica:,} CLP: "
+        f"${costo_recargo_dia:,} CLP"
+        if costo_recargo_dia > 0
+        else ""
+    )
 
     return (
         f"✅ Cotización y Pre-Reserva Registrada en SQLite — Código: {codigo}\n"
@@ -163,7 +174,7 @@ def cotizar_y_reservar_evento(
         f"  • Seguridad obligatoria ({guardias} guardia(s) OS-10, 1 cada 50 inv.): ${costo_guardias:,} CLP\n"
         f"  • Personal de servicio ({garzones} garzón(es), 1 cada 15 inv.): ${costo_garzones:,} CLP\n"
         f"  • Producción técnica base (sonido Line Array, iluminación LED y DJ): ${costo_tecnico:,} CLP"
-        f"{desglose_carpa}\n"
+        f"{desglose_carpa}{desglose_recargo}\n"
         f"  ----------------------------------------------------\n"
         f"  • TOTAL LOGÍSTICA SALÓN Y PERSONAL: ${total_logistica:,} CLP\n"
         f"  • ABONO 50% REQUERIDO PARA BLOQUEAR FECHA: ${abono_50:,} CLP\n\n"

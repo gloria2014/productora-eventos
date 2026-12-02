@@ -214,7 +214,7 @@ async def probar_recorrido() -> int:
         # -----------------------------------------------------------------
         # 5B. FLUJO ADICIONAL A2A CON N8N (+1,0 pt Ampliación)
         # -----------------------------------------------------------------
-        req_n8n = "¿Qué recargo tiene un matrimonio el 18-09-2027? ¿Es feriado?"
+        req_n8n = "Cotiza el Salón Gran Imperial para un matrimonio de 100 invitados el 18-09-2027"
         resp_n8n = await cliente.post(
             f"{URL_BASE}/api/consultar",
             headers=headers_ok,
@@ -226,8 +226,9 @@ async def probar_recorrido() -> int:
             numero="5B (Ampliación - Flujo adicional A2A con n8n +1,0 pt)",
             titulo="Encargo A2A al Agente de disponibilidad, ejecución del workflow n8n y uso del resultado",
             solicitud=req_n8n,
-            esperado="El Router delega por A2A a 'Agente de disponibilidad', que ejecuta el workflow n8n "
-            "(feriados Chile + reglas de recargo); la respuesta final indica feriado y recargo de 20 %.",
+            esperado="Flujo 'cotizacion_con_fecha': el Router delega por A2A a 'Agente de disponibilidad', que ejecuta "
+            "el workflow n8n (feriado, recargo 20 %); el Worker ReAct cotiza con recargo_dia_pct=20 "
+            "(subtotal $1.525.000 + recargo $305.000 = total $1.830.000).",
             obtenido=(
                 f"flujo={d_n8n.get('flujo_ejecutado')} | especialistas_a2a={d_n8n.get('agentes_participantes')} | "
                 f"respuesta={texto_n8n[:360]}..."

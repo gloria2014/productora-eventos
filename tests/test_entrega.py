@@ -430,3 +430,26 @@ def test_flujo_n8n_pide_fecha_si_falta() -> None:
     respuesta = asyncio.run(agente_disponibilidad.responder("¿Tienen disponibilidad para mi boda?", "pytest-n8n"))
     assert "necesito la fecha del evento" in respuesta
     assert agente_disponibilidad.extraer_fecha_texto("18 de septiembre de 2027") == "2027-09-18"
+
+
+def test_cotizacion_aplica_recargo_de_n8n() -> None:
+    """La cotización suma el recargo por día recibido del flujo n8n y el Coordinador lo extrae del texto A2A."""
+    from src.coordinador.graph import _es_cotizacion_con_fecha, _extraer_recargo_n8n
+
+    base = {"tipo_evento": "Matrimonio", "salon": "Salón Gran Imperial", "invitados": 100, "fecha_evento": "2027-09-18"}
+    sin_recargo = cotizar_y_reservar_evento.invoke(base)
+    con_recargo = cotizar_y_reservar_evento.invoke({**base, "recargo_dia_pct": 20})
+    assert "Recargo por día" not in sin_recargo
+    assert "Recargo por día (feriado/fin de semana) 20%" in con_recargo
+
+    def _total(texto: str) -> int:
+        linea = next(l for l in texto.splitlines() if "TOTAL LOGÍSTICA" in l)
+        return int(linea.split("$")[1].split()[0].replace(".", ""))
+
+    assert _total(con_recargo) == round(_total(sin_recargo) * 1.2)
+
+    texto_a2a = "[Flujo n8n disponibilidad-fecha | ejecución 273041]\n- Recargo por día: 20%"
+    assert _extraer_recargo_n8n(texto_a2a) == (20, "273041")
+    assert _extraer_recargo_n8n("Error: n8n no respondió en 20 s") == (None, "")
+    assert _es_cotizacion_con_fecha("Cotiza el Salón Gran Imperial para 100 invitados el 18-09-2027") == "2027-09-18"
+    assert _es_cotizacion_con_fecha("Cotiza el Salón Gran Imperial para 100 invitados") is None

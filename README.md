@@ -151,18 +151,22 @@ pytest -v
 
 ## 6. Ampliación: Flujo adicional A2A con n8n (disponibilidad de fecha)
 
-**Caso nuevo:** el cliente pregunta si una fecha es feriado y qué recargo tiene. No repite la delegación obligatoria (banquetería y música).
+**Caso nuevo:** el cliente pide cotizar un evento en una fecha concreta. El recargo por día (feriado, víspera o fin de semana) lo calcula un workflow n8n y el Coordinador lo aplica en la cotización. No repite la delegación obligatoria (banquetería y música).
 
 ```
-Usuario -> Coordinador (8007) --A2A--> Agente de disponibilidad (8005) --webhook--> n8n Cloud
-                                                                            |  Webhook -> Feriados Chile (Nager.Date) -> Reglas de recargo -> Responder
-Coordinador <-- resultado A2A (feriado, recargo, id de ejecución n8n) ------+
+supervisor --(cotización + fecha: flujo "cotizacion_con_fecha")--> agente_remoto
+    agente_remoto --A2A--> Agente de disponibilidad (8005) --webhook--> n8n
+                                n8n: Webhook -> Feriados Chile (Nager.Date) -> Reglas de recargo -> Responder
+    agente_remoto <-- recargo % + id de ejecución n8n
+agente_remoto --> worker_react --> cotizar_y_reservar_evento(recargo_dia_pct=<recargo n8n>)
 ```
+
+El Coordinador fija `recargo_dia_pct` y `fecha_evento` en la llamada a la herramienta (no depende del modelo). Si n8n no responde, cotiza **sin** recargo por día y lo indica al cliente. Una pregunta solo de fecha ("¿es feriado el 18-09-2027?") se delega al mismo agente sin cotizar.
 
 **Reglas de recargo (nodo `Reglas de recargo` en n8n):** feriado o víspera de feriado +20 %, sábado +15 %, viernes y domingo +10 %, lunes a jueves 0 %. Si la API de feriados no responde, n8n lo indica (`es_feriado: null`) y no inventa el feriado.
 
 ### Configuración (una vez)
-1. En n8n Cloud: *Workflows → Import from File* → `n8n/flujo_disponibilidad_fecha.json`.
+1. En n8n: *Workflows → Import from File* → `n8n/flujo_disponibilidad_fecha.json`.
 2. En el nodo `Webhook encargo A2A`, crear una credencial *Header Auth* con nombre `X-Token-N8N` y el valor del token.
 3. Activar el workflow y copiar la *Production URL* del webhook.
 4. En `.env` (y en la configuración de Azure App Service): `N8N_WEBHOOK_URL` y `N8N_TOKEN`.
@@ -170,10 +174,10 @@ Coordinador <-- resultado A2A (feriado, recargo, id de ejecución n8n) ------+
 ### Prueba reproducible (encargo, ejecución en n8n y resultado utilizado)
 ```bash
 python main.py disponibilidad "¿Qué recargo tiene el 18-09-2027?" --saltos
-python main.py coordinador "¿Qué recargo tiene un matrimonio el 18-09-2027? ¿Es feriado?" --saltos
+python main.py coordinador "Cotiza el Salón Gran Imperial para un matrimonio de 100 invitados el 18-09-2027" --saltos
 ```
-- **Encargo:** log `[DELEGACION A2A] Encargo enviado a 'Agente de disponibilidad' (http://127.0.0.1:8005)`.
-- **Ejecución en n8n:** log `[N8N] Ejecución <id>` y la misma ejecución en *Executions* de n8n Cloud.
-- **Resultado utilizado:** la respuesta final del Coordinador indica que el 18-09-2027 es feriado (Independencia Nacional) y aplica un recargo de 20 %.
-- **Fallo controlado:** con una `N8N_WEBHOOK_URL` inválida, el agente responde en una línea (`Error: No se pudo contactar a n8n ...`) sin inventar el recargo.
+- **Encargo:** log `[DELEGACION A2A] Encargo enviado a 'Agente de disponibilidad' (http://127.0.0.1:8005) | encargo='Disponibilidad y recargo para el 2027-09-18'`.
+- **Ejecución en n8n:** log `[N8N] Ejecución <id>` y la misma ejecución en *Executions* de n8n.
+- **Resultado utilizado:** log `[DELEGACION A2A -> WORKER REACT] Resultado usado en la cotización: recargo=20` y la llamada `cotizar_y_reservar_evento({... 'recargo_dia_pct': 20, 'fecha_evento': '2027-09-18'})`. La cotización muestra subtotal $1.525.000 + recargo 20 % $305.000 = **total $1.830.000 CLP** (abono $915.000).
+- **Fallo controlado:** con una `N8N_WEBHOOK_URL` inválida, el agente responde en una línea (`Error: No se pudo contactar a n8n ...`) y el Coordinador cotiza sin recargo por día, avisando que la fecha no se pudo verificar.
 

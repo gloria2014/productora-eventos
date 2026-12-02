@@ -97,6 +97,12 @@ class Estado(MessagesState):
     aportes: list[dict[str, str]]
     pasos_react: list[dict[str, str]]
     condicion_parada_react: str
+    # Flujo combinado "cotizacion_con_fecha": A2A -> n8n (recargo) -> Worker ReAct (cotización)
+    cotizar_tras_delegacion: bool
+    fecha_evento: str
+    recargo_dia_pct: int
+    ejecucion_n8n: str
+    fecha_verificada: bool
 
 
 def _extraer_texto_contenido(contenido: object) -> str:
@@ -265,6 +271,30 @@ def _es_flujo_worker_react_propio(texto: str) -> bool:
     )
 
 
+AGENTE_DISPONIBILIDAD = "Agente de disponibilidad"
+
+
+def _es_cotizacion_con_fecha(texto: str) -> str | None:
+    """Si el usuario pide cotizar/reservar un evento e indica una fecha, devuelve la fecha (AAAA-MM-DD)."""
+    t = (texto or "").lower()
+    pide_cotizacion = any(
+        p in t for p in ("cotiza", "cotizar", "cotización", "cotizacion", "presupuesto", "reserva", "reservar")
+    )
+    if not pide_cotizacion:
+        return None
+    return extraer_fecha_texto(t)
+
+
+def _extraer_recargo_n8n(texto: str) -> tuple[int | None, str]:
+    """Lee el recargo y el id de ejecución desde la respuesta A2A del Agente de disponibilidad."""
+    recargo = re.search(r"Recargo por día:\s*(\d+)\s*%", texto or "")
+    ejecucion = re.search(r"ejecución\s+([\w-]+)\]", texto or "")
+    return (
+        int(recargo.group(1)) if recargo else None,
+        ejecucion.group(1) if ejecucion else "",
+    )
+
+
 async def supervisor(state: Estado) -> dict:
     """Rol Router del Agente Principal: clasifica la solicitud, valida seguridad/datos y elige el flujo (`worker_react`, `agente_remoto`, etc.)."""
     if not catalogo.CATALOGO:
@@ -347,6 +377,29 @@ async def supervisor(state: Estado) -> dict:
             "mensaje_bloqueo": "",
             "es_saludo": False,
             "pregunta_aclaracion": aclaracion_deterministica,
+        }
+
+    # 3B. Flujo combinado: cotización con fecha -> A2A al Agente de disponibilidad (n8n) y luego Worker ReAct
+    fecha_cotizacion = _es_cotizacion_con_fecha(texto_usuario)
+    if fecha_cotizacion:
+        print(
+            f"[ROUTER -> COTIZACION CON FECHA] context_id={context_id} -> Delegación A2A a '{AGENTE_DISPONIBILIDAD}' "
+            f"(fecha {fecha_cotizacion}) y luego Worker ReAct para cotizar con el recargo recibido."
+        )
+        return {
+            "flujo_seleccionado": "cotizacion_con_fecha",
+            "agente": AGENTE_DISPONIBILIDAD,
+            "agentes_elegidos": [
+                {"nombre": AGENTE_DISPONIBILIDAD, "consulta": f"Disponibilidad y recargo para el {fecha_cotizacion}"}
+            ],
+            "motivo": "Cotización con fecha: el recargo por día se obtiene del flujo n8n vía A2A y se aplica en la cotización.",
+            "faltan_datos": False,
+            "bloqueado_seguridad": False,
+            "mensaje_bloqueo": "",
+            "es_saludo": False,
+            "pregunta_aclaracion": "",
+            "cotizar_tras_delegacion": True,
+            "fecha_evento": fecha_cotizacion,
         }
 
     # 4. Flujo 1: Ejecución directa Worker ReAct del propio Agente Principal (Salones, Presupuesto, RAG Documental, GraphRAG)
@@ -575,6 +628,26 @@ async def worker_react(state: Estado) -> dict:
     if historial:
         prompt_worker += f"\n\nContexto guardado en Memoria Persistente (SQLite) de esta sesión ({context_id}):\n{historial}"
 
+    # Flujo combinado: datos recibidos del Agente de disponibilidad (n8n) por A2A
+    viene_de_n8n = bool(state.get("cotizar_tras_delegacion"))
+    fecha_evento = state.get("fecha_evento") or ""
+    recargo_dia = int(state.get("recargo_dia_pct") or 0)
+    ejecucion_n8n = state.get("ejecucion_n8n") or ""
+    fecha_verificada = bool(state.get("fecha_verificada"))
+    if viene_de_n8n:
+        if fecha_verificada:
+            prompt_worker += (
+                f"\n\nDato recibido por A2A del Agente de disponibilidad (flujo n8n, ejecución {ejecucion_n8n}): "
+                f"la fecha del evento es {fecha_evento} y su recargo por día es {recargo_dia}%. "
+                "Usa cotizar_y_reservar_evento para la cotización; el recargo se aplica automáticamente. "
+                "Menciona en tu respuesta el recargo aplicado y que proviene del flujo n8n."
+            )
+        else:
+            prompt_worker += (
+                f"\n\nLa fecha del evento es {fecha_evento}, pero no se pudo verificar su recargo por día "
+                "(el flujo n8n no respondió). Cotiza sin recargo por día e indícalo claramente al cliente."
+            )
+
     mensajes_ciclo: list = [
         SystemMessage(content=prompt_worker),
         HumanMessage(content=texto_usuario),
@@ -618,6 +691,10 @@ async def worker_react(state: Estado) -> dict:
             id_llamada = llamada.get("id") or f"call-{iteracion}"
             if nombre_tool == "consultar_reservas_guardadas_sqlite" and not args_tool.get("context_id"):
                 args_tool["context_id"] = context_id
+            # El recargo y la fecha vienen del flujo n8n: se fijan aquí y no dependen del modelo.
+            if nombre_tool == "cotizar_y_reservar_evento" and viene_de_n8n:
+                args_tool["recargo_dia_pct"] = recargo_dia if fecha_verificada else 0
+                args_tool["fecha_evento"] = fecha_evento
 
             print(
                 f"[WORKER REACT] Iteración {iteracion} -> Llamando herramienta: {nombre_tool}({args_tool})"
@@ -658,12 +735,27 @@ async def worker_react(state: Estado) -> dict:
         texto_final = str(ultima_obs)
 
     encabezado_react = "[Coordinador - Flujo Worker ReAct (Gestión de Eventos)]"
+    if viene_de_n8n:
+        if fecha_verificada:
+            linea_n8n = (
+                f"• Fecha {fecha_evento}: recargo por día {recargo_dia}% obtenido por A2A del "
+                f"{AGENTE_DISPONIBILIDAD} (flujo n8n, ejecución {ejecucion_n8n}) y aplicado en la cotización."
+            )
+        else:
+            linea_n8n = (
+                f"• Fecha {fecha_evento}: no se pudo verificar el recargo por día (flujo n8n sin respuesta); "
+                "la cotización no incluye recargo por día."
+            )
+        encabezado_react = f"{encabezado_react}\n{linea_n8n}"
     respuesta_formateada = f"{encabezado_react}\n{texto_final}"
+
+    # En el flujo combinado se conserva el aporte A2A del Agente de disponibilidad.
+    aportes_previos = list(state.get("aportes") or []) if viene_de_n8n else []
 
     return {
         "pasos_react": pasos_react,
         "condicion_parada_react": condicion_parada,
-        "aportes": [
+        "aportes": aportes_previos + [
             {
                 "agente": "Coordinador (Worker ReAct)",
                 "consulta": texto_usuario,
@@ -747,6 +839,29 @@ async def agente_remoto(state: Estado) -> dict:
                     "error": "true",
                 }
             )
+
+    # Flujo combinado: el resultado de n8n (recargo) se entrega al Worker ReAct para la cotización.
+    if state.get("cotizar_tras_delegacion"):
+        aporte_disp = next((a for a in aportes if a["agente"] == AGENTE_DISPONIBILIDAD), None)
+        recargo, ejecucion = (None, "")
+        if aporte_disp and not aporte_disp.get("error"):
+            recargo, ejecucion = _extraer_recargo_n8n(aporte_disp["respuesta"])
+        if aporte_disp:
+            aporte_disp["uso_en_flujo"] = (
+                f"Recargo {recargo}% aplicado en cotizar_y_reservar_evento (ejecución n8n {ejecucion})."
+                if recargo is not None
+                else "Fecha no verificada: la cotización se calcula sin recargo por día."
+            )
+        print(
+            f"[DELEGACION A2A -> WORKER REACT] Resultado usado en la cotización: "
+            f"recargo={recargo if recargo is not None else 'no verificado'} | ejecución n8n={ejecucion or '-'}"
+        )
+        return {
+            "aportes": aportes,
+            "recargo_dia_pct": recargo or 0,
+            "ejecucion_n8n": ejecucion,
+            "fecha_verificada": recargo is not None,
+        }
 
     if len(aportes) == 1:
         unico = aportes[0]
@@ -910,7 +1025,11 @@ def _construir_grafo():
         },
     )
     grafo.add_edge("worker_react", END)
-    grafo.add_edge("agente_remoto", END)
+    grafo.add_conditional_edges(
+        "agente_remoto",
+        lambda state: "worker_react" if state.get("cotizar_tras_delegacion") else END,
+        {"worker_react": "worker_react", END: END},
+    )
     grafo.add_edge("bloquear_accion", END)
     grafo.add_edge("pedir_datos", END)
     grafo.add_edge("responder_saludo", END)
@@ -1044,6 +1163,11 @@ async def consultar_detallado(texto: str, context_id: str) -> dict:
         "aportes": [],
         "pasos_react": [],
         "condicion_parada_react": "",
+        "cotizar_tras_delegacion": False,
+        "fecha_evento": "",
+        "recargo_dia_pct": 0,
+        "ejecucion_n8n": "",
+        "fecha_verificada": False,
     }
     resultado = await graph.ainvoke(estado_inicial, config=config)
     respuesta_texto = ""
@@ -1098,7 +1222,7 @@ async def consultar_detallado(texto: str, context_id: str) -> dict:
         respuesta_salida=respuesta_texto,
         context_id=context_id,
         herramientas=herramientas_usadas,
-        delegaciones_a2a=agentes_participantes if flujo_ejecutado == "agente_remoto" else [],
+        delegaciones_a2a=agentes_participantes if flujo_ejecutado in ("agente_remoto", "cotizacion_con_fecha") else [],
         latencia_ms=latencia_ms,
         modelo_usado=MODELO,
         pii_detectada=bool(analisis_pii["contiene_pii"]),
@@ -1161,6 +1285,11 @@ async def saltos(texto: str) -> str:
             "aportes": [],
             "pasos_react": [],
             "condicion_parada_react": "",
+            "cotizar_tras_delegacion": False,
+            "fecha_evento": "",
+            "recargo_dia_pct": 0,
+            "ejecucion_n8n": "",
+            "fecha_verificada": False,
         },
         config=config,
         stream_mode="updates",
@@ -1179,6 +1308,14 @@ async def saltos(texto: str) -> str:
                     print(f"     datos faltantes: {actualizacion.get('pregunta_aclaracion')}")
                 if actualizacion.get("bloqueado_seguridad"):
                     print(f"     bloqueo seguridad: {actualizacion.get('mensaje_bloqueo')}")
+            elif nodo == "agente_remoto" and isinstance(actualizacion, dict) and "recargo_dia_pct" in actualizacion:
+                if actualizacion.get("fecha_verificada"):
+                    print(
+                        f"     -> resultado n8n (ejecución {actualizacion.get('ejecucion_n8n')}): "
+                        f"recargo {actualizacion.get('recargo_dia_pct')}% enviado al Worker ReAct"
+                    )
+                else:
+                    print("     -> fecha no verificada por n8n: el Worker ReAct cotiza sin recargo por día")
             elif nodo == "worker_react" and isinstance(actualizacion, dict):
                 for p in actualizacion.get("pasos_react") or []:
                     print(
